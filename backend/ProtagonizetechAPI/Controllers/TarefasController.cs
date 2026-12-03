@@ -12,6 +12,23 @@ namespace ProtagonizetechAPI.Controllers
     {
         private readonly AppDbContext _context;
 
+        // os dois status que o front-end usa
+        private static readonly string[] StatusValidos = { "Pendente", "Concluída" };
+
+        // título só com espaços também é título vazio; status fora da lista é recusado
+        private static string? Validar(TarefaDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.Titulo))
+            {
+                return "O título não pode ser vazio.";
+            }
+            if (!StatusValidos.Contains(dto.Status))
+            {
+                return "Status inválido. Use Pendente ou Concluída.";
+            }
+            return null;
+        }
+
         public TarefasController(AppDbContext context)
         {
             _context = context;
@@ -50,14 +67,15 @@ namespace ProtagonizetechAPI.Controllers
         [HttpPost]
         public async Task<IActionResult> PostTarefa([FromBody] TarefaDto dto)
         {
-            if (string.IsNullOrEmpty(dto.Titulo))
+            var erro = Validar(dto);
+            if (erro != null)
             {
-                return BadRequest("O título não pode ser vazio.");
+                return BadRequest(erro);
             }
 
             var novaTarefa = new Tarefa
             {
-                Titulo = dto.Titulo,
+                Titulo = dto.Titulo.Trim(),
                 Descricao = dto.Descricao,
                 Status = dto.Status,
                 DataCriacao = DateTime.Now
@@ -80,12 +98,13 @@ namespace ProtagonizetechAPI.Controllers
                 return NotFound("Tarefa não encontrada.");
             }
 
-            if (string.IsNullOrEmpty(dto.Titulo))
+            var erro = Validar(dto);
+            if (erro != null)
             {
-                return BadRequest("O título não pode ser vazio.");
+                return BadRequest(erro);
             }
 
-            tarefa.Titulo = dto.Titulo;
+            tarefa.Titulo = dto.Titulo.Trim();
             tarefa.Descricao = dto.Descricao;
             tarefa.Status = dto.Status;
 
